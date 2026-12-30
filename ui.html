@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Free AI Hub — free models on your PC</title>
+  <style>
+    :root {
+      --bg: #05070e; --panel: rgba(12, 18, 32, 0.86); --panel2: rgba(16, 24, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.14); --border-hi: rgba(34, 211, 238, 0.38);
+      --text: #eef5ff; --muted: #94a3b8; --dim: #64748b;
+      --cyan: #22d3ee; --violet: #818cf8; --green: #34d399; --amber: #fbbf24; --rose: #fb7185;
+      --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      --sans: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: var(--sans); color: var(--text); background: var(--bg);
+      overflow: hidden; -webkit-font-smoothing: antialiased;
+    }
+    .aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .aurora::before {
+      content: ""; position: absolute; width: 900px; height: 900px; left: -220px; top: -420px;
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.17), transparent 64%);
+      filter: blur(10px);
+    }
+    .aurora::after {
+      content: ""; position: absolute; width: 1000px; height: 1000px; right: -260px; bottom: -520px;
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.2), transparent 64%);
+      filter: blur(12px);
+    }
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.34;
+      background-image: linear-gradient(rgba(34, 211, 238, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.055) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent 80%);
+    }
+    .shell { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      padding: 16px 26px; border-bottom: 1px solid var(--border);
+      background: rgba(5, 7, 14, 0.62); backdrop-filter: blur(16px); flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .mark {
+      width: 40px; height: 40px; flex-shrink: 0; border-radius: 13px; display: grid; place-items: center;
+      color: #05070e; font-weight: 900; font-size: 1.1rem;
+      background: conic-gradient(from 210deg, #22d3ee, #818cf8, #34d399, #22d3ee);
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.35);
+    }
+    .brandname { font-weight: 800; letter-spacing: 0.14em; font-size: 0.9rem; white-space: nowrap; }
+    .brandname span { color: var(--cyan); }
+    .brandsub { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.16em; text-transform: uppercase; margin-top: 2px; }
+    .top-pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.72);
+      font-size: 0.69rem; color: var(--muted); letter-spacing: 0.03em; white-space: nowrap;
+    }
+    .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .pill.good { color: #a7f3d0; border-color: rgba(52, 211, 153, 0.28); }
+    .pill.cyan { color: #a5f3fc; border-color: var(--border-hi); }
+    main { flex: 1; min-height: 0; display: grid; grid-template-columns: 342px minmax(0, 1fr); gap: 18px; padding: 18px 26px 22px; max-width: 1680px; width: 100%; margin: 0 auto; }
+    aside { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 3px; scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.3) transparent; }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 14px;
+      backdrop-filter: blur(14px); box-shadow: 0 16px 50px rgba(0, 0, 0, 0.22);
+    }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .eyebrow { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+    .mini-btn {
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); color: var(--muted);
+      border-radius: 9px; padding: 5px 8px; font: inherit; font-size: 0.68rem; cursor: pointer;
+    }
+    .mini-btn:hover { color: var(--text); border-color: var(--border-hi); }
+    .provider { border: 1px solid var(--border); border-radius: 13px; padding: 10px 11px; background: rgba(8, 13, 25, 0.56); margin-top: 8px; }
+    .provider:first-of-type { margin-top: 0; }
+    .provider.ok { border-color: rgba(34, 211, 238, 0.26); }
+    .provider.off { opacity: 0.76; }
+    .provider-top { display: flex; align-items: center; gap: 7px; justify-content: space-between; }
+    .provider-name { font-weight: 650; font-size: 0.82rem; display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+    .provider.ok .status-dot { background: var(--green); box-shadow: 0 0 9px rgba(52, 211, 153, 0.9); }
+    .provider.off .status-dot { background: var(--amber); box-shadow: 0 0 8px rgba(251, 191, 36, 0.55); }
+    .badge { font-family: var(--mono); font-size: 0.56rem; letter-spacing: 0.08em; padding: 3px 6px; border-radius: 7px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+    .provider.ok .badge { color: var(--cyan); border-color: var(--border-hi); background: rgba(34, 211, 238, 0.07); }
+    .provider-note { font-size: 0.69rem; line-height: 1.45; color: var(--muted); margin: 7px 0 0; }
+    .provider-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 0.65rem; color: var(--dim); }
+    .provider-meta a, .links a { color: var(--cyan); text-decoration: none; }
+    .provider-meta a:hover, .links a:hover { text-decoration: underline; }
+    .truth { border-color: rgba(251, 191, 36, 0.22); background: linear-gradient(160deg, rgba(251, 191, 36, 0.055), rgba(12, 18, 32, 0.86) 65%); }
+    .truth p { font-size: 0.72rem; line-height: 1.55; color: var(--muted); margin: 0 0 8px; }
+    .truth strong { color: #fde68a; }
+    .links { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 0.68rem; }
+    .chat-panel {
+      min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 22px;
+      background: linear-gradient(180deg, rgba(11, 17, 31, 0.9), rgba(7, 11, 22, 0.94));
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38); overflow: hidden; backdrop-filter: blur(14px);
+    }
+    .chat-hero { padding: 20px 22px 14px; border-bottom: 1px solid var(--border); }
+    .chat-hero h1 { margin: 0; font-size: clamp(1.35rem, 2.2vw, 1.9rem); letter-spacing: -0.025em; }
+    .chat-hero h1 span { background: linear-gradient(90deg, var(--cyan), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .chat-hero p { margin: 7px 0 0; color: var(--muted); font-size: 0.82rem; }
+    .messages { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
+    .msg { display: flex; gap: 10px; align-items: flex-start; max-width: 92%; animation: rise 0.3s ease both; }
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .avatar { width: 30px; height: 30px; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center; font-size: 0.78rem; font-weight: 700; }
+    .msg.assistant .avatar { background: linear-gradient(140deg, rgba(34, 211, 238, 0.22), rgba(129, 140, 248, 0.24)); color: var(--cyan); border: 1px solid var(--border-hi); }
+    .msg.user .avatar { background: rgba(129, 140, 248, 0.18); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.3); }
+    .bubble { padding: 11px 14px; border-radius: 15px; font-size: 0.9rem; line-height: 1.58; overflow-wrap: anywhere; border: 1px solid var(--border); }
+    .msg.assistant .bubble { background: rgba(15, 23, 42, 0.64); border-top-left-radius: 5px; }
+    .msg.user .bubble { background: linear-gradient(140deg, rgba(34, 211, 238, 0.13), rgba(129, 140, 248, 0.14)); border-color: var(--border-hi); border-top-right-radius: 5px; }
+    .bubble pre { margin: 8px 0; padding: 10px; border-radius: 10px; background: #04070e; border: 1px solid var(--border); overflow-x: auto; font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; white-space: pre-wrap; }
+    .bubble code { font-family: var(--mono); font-size: 0.82em; background: rgba(34, 211, 238, 0.09); padding: 1px 4px; border-radius: 4px; }
+    .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 7px; color: var(--dim); font-size: 0.65rem; }
+    .meta .tag { font-family: var(--mono); font-size: 0.58rem; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
+    .copy-btn { background: transparent; border: 1px solid var(--border); color: var(--dim); border-radius: 7px; font-size: 0.62rem; padding: 2px 6px; cursor: pointer; }
+    .copy-btn:hover { color: var(--cyan); border-color: var(--border-hi); }
+    .intro-card { align-self: stretch; max-width: none; }
+    .intro-card .bubble { background: radial-gradient(700px 210px at 0% 0%, rgba(34, 211, 238, 0.12), transparent 68%), rgba(12, 19, 35, 0.72); padding: 16px; border-color: rgba(34, 211, 238, 0.22); }
+    .intro-card h2 { margin: 0 0 6px; font-size: 1rem; }
+    .intro-card p { margin: 0 0 10px; color: var(--muted); font-size: 0.83rem; line-height: 1.55; }
+    .suggest-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .suggest { border: 1px solid var(--border); background: rgba(15, 23, 42, 0.72); color: var(--muted); border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 0.7rem; cursor: pointer; }
+    .suggest:hover { color: var(--text); border-color: var(--border-hi); background: rgba(34, 211, 238, 0.08); }
+    .typing .bubble { display: flex; align-items: center; gap: 5px; padding: 13px 15px; color: var(--muted); font-size: 0.78rem; }
+    .typing-dots { display: inline-flex; gap: 4px; margin-left: 3px; }
+    .typing-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); animation: bounce 1.2s infinite; }
+    .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }
+    .composer { border-top: 1px solid var(--border); padding: 12px 16px 14px; background: rgba(4, 7, 14, 0.72); flex-shrink: 0; }
+    .composer-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    select#modelSel {
+      flex: 1; min-width: 180px; max-width: 460px; background: rgba(15, 23, 42, 0.9); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 0.78rem;
+    }
+    select#modelSel:focus, textarea:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1); }
+    #providerPill { font-size: 0.66rem; color: var(--muted); border: 1px solid var(--border); padding: 5px 8px; border-radius: 999px; }
+    #resetBtn { margin-left: auto; border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 9px; padding: 6px 9px; font: inherit; font-size: 0.7rem; cursor: pointer; }
+    #resetBtn:hover { color: var(--text); border-color: var(--border-hi); }
+    .input-row { display: flex; gap: 9px; align-items: flex-end; }
+    textarea#input {
+      flex: 1; resize: none; min-height: 48px; max-height: 150px; background: rgba(15, 23, 42, 0.8); color: var(--text);
+      border: 1px solid var(--border); border-radius: 13px; padding: 11px 13px; font: inherit; font-size: 0.88rem; line-height: 1.45;
+    }
+    textarea#input::placeholder { color: var(--dim); }
+    #sendBtn {
+      border: 0; border-radius: 12px; padding: 12px 16px; cursor: pointer; font-weight: 800; font-size: 0.78rem;
+      color: #04070e; background: linear-gradient(135deg, #22d3ee, #818cf8); white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(34, 211, 238, 0.25); transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    #sendBtn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    #sendBtn:disabled { opacity: 0.5; cursor: wait; }
+    .composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+    .hint { color: var(--dim); font-size: 0.64rem; }
+    .error-box { margin-top: 8px; padding: 9px 11px; border-radius: 11px; border: 1px solid rgba(251, 113, 133, 0.32); background: rgba(251, 113, 133, 0.07); color: #fecdd3; font-size: 0.76rem; line-height: 1.45; }
+    .error-box[hidden] { display: none; }
+    .empty-hint { color: var(--muted); font-size: 0.8rem; padding: 14px; border: 1px dashed var(--border); border-radius: 13px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 980px) {
+      body { overflow: auto; }
+      .shell { height: auto; min-height: 100vh; }
+      main { grid-template-columns: 1fr; padding: 14px; }
+      aside { overflow: visible; }
+      .chat-panel { height: 75vh; min-height: 520px; }
+      .top-pills .pill.optional { display: none; }
+      .msg { max-width: 97%; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="grid-bg" aria-hidden="true"></div>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="mark" aria-hidden="true">∞</div>
+        <div>
+          <div class="brandname">FREE <span>AI</span> HUB</div>
+          <div class="brandsub">free models · local keys · no card</div>
+        </div>
+      </div>
+      <div class="top-pills">
+        <span class="pill good"><span class="dot"></span>Free tiers only</span>
+        <span class="pill cyan optional">Keys never leave this PC</span>
+        <span class="pill optional">Localhost · 127.0.0.1</span>
+      </div>
+    </header>
+    <main>
+      <aside>
+        <section class="panel">
+          <div class="panel-head"><span class="eyebrow">Live providers</span><button type="button" class="mini-btn" id="refreshBtn">↻ Refresh</button></div>
+          <div id="providers"><div class="empty-hint">Checking providers…</div></div>
+        </section>
+        <section class="panel truth">
+          <div class="eyebrow" style="margin-bottom:7px">The honest bit</div>
+          <p><strong>There is no legitimate free Claude API.</strong> Claude’s API is prepaid; GitHub Models was retired in July 2026; OpenAI’s API has no free token allowance either (its “Free” usage tier is a spending cap, not credit).</p>
+          <p>What <em>is</em> free: open models on OpenRouter, OrcaRouter, Ollama, Gemini’s AI Studio free tier and similar providers. This hub only calls free models and refuses paid model IDs.</p>
+          <div class="links">
+            <a href="https://openrouter.ai/workspaces/default/keys" target="_blank" rel="noopener noreferrer">OpenRouter keys ↗</a>
+            <a href="https://www.orcarouter.ai/console/token" target="_blank" rel="noopener noreferrer">OrcaRouter console ↗</a>
+            <a href="https://ollama.com/library" target="_blank" rel="noopener noreferrer">Ollama models ↗</a>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="eyebrow" style="margin-bottom:7px">Free web chat · no API needed</div>
+          <p class="provider-note" style="margin-top:0">For the frontier Claude / ChatGPT / Gemini models, use their free web apps manually. Their APIs are not free.</p>
+          <div class="links">
+            <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude web ↗</a>
+            <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT web ↗</a>
+            <a href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini web ↗</a>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Gemini free API key ↗</a>
+          </div>
+        </section>
+      </aside>
+      <section class="chat-panel" aria-label="Free AI chat">
+        <div class="chat-hero">
+          <h1>Talk to <span>free models.</span></h1>
+          <p>Pick a backend below. Paid models are blocked by the local hub; your API keys are read only by the local Python server and never appear in this page.</p>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="composer">
+          <div class="composer-top">
+            <select id="modelSel" aria-label="Choose a free model"></select>
+            <span id="providerPill">loading…</span>
+            <button type="button" id="resetBtn" title="Start a new conversation">＋ New chat</button>
+          </div>
+          <div class="input-row">
+            <textarea id="input" rows="1" maxlength="6000" placeholder="Ask anything…" aria-label="Message"></textarea>
+            <button type="button" id="sendBtn">Send ↗</button>
+          </div>
+          <div class="composer-foot">
+            <span class="hint" id="hint">Enter to send · Shift+Enter for a new line · conversation stays in this browser tab</span>
+            <span class="hint" id="providerHint"></span>
+          </div>
+          <div class="error-box" id="errorBox" hidden role="alert"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const state = { providers: [], models: [], current: "", messages: [], busy: false };
+    const ORDER = ["openrouter", "pollinations", "ollama", "orcarouter"];
+    const LINKS = {
+      openrouter: { label: "Get an OpenRouter key ↗", url: "https://openrouter.ai/workspaces/default/keys" },
+      orcarouter: { label: "OrcaRouter console ↗", url: "https://www.orcarouter.ai/console/token" },
+      pollinations: { label: "Pollinations ↗", url: "https://pollinations.ai/" },
+      ollama: { label: "Ollama ↗", url: "https://ollama.com/" }
+    };
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmt = (s) => {
+      let t = esc(s);
+      const blocks = [];
+      t = t.replace(/```([\s\S]*?)```/g, (_, code) => { blocks.push(code); return `\u0000BLOCK${blocks.length - 1}\u0000`; });
+      t = t.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      t = t.replace(/\n/g, "<br>");
+      return t.replace(/\u0000BLOCK(\d+)\u0000/g, (_, i) => `<pre>${blocks[Number(i)]}</pre>`);
+    };
+    function sortedProviders() {
+      return [...state.providers].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+    }
+    function renderProviders() {
+      const host = $("providers");
+      if (!state.providers.length) { host.innerHTML = `<div class="empty-hint">No providers responded. Is the hub running with Python?</div>`; return; }
+      host.innerHTML = sortedProviders().map((p) => {
+        const ok = p.available;
+        const n = (p.models || []).length;
+        const link = LINKS[p.id];
+        return `<div class="provider ${ok ? "ok" : "off"}">
+          <div class="provider-top"><span class="provider-name"><span class="status-dot"></span>${esc(p.name)}</span><span class="badge">${esc(p.badge || (ok ? "READY" : "OFF"))}</span></div>
+          <p class="provider-note">${esc(p.note || "")}</p>
+          <div class="provider-meta"><span>${n} free model${n === 1 ? "" : "s"}</span>${link ? `<a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.label)}</a>` : ""}</div>
+        </div>`;
+      }).join("");
+    }
+    function buildModels(preferred) {
+      const sel = $("modelSel");
+      const prev = preferred || sel.value || localStorage.getItem("freeAiHub.model") || "";
+      const groups = sortedProviders().filter((p) => p.available && (p.models || []).length);
+      state.models = [];
+      sel.innerHTML = "";
+      for (const p of groups) {
+        const og = document.createElement("optgroup");
+        og.label = `${p.name}`;
+        for (const m of p.models) {
+          const value = `${p.id}|${m.id}`;
+          state.models.push({ value, provider: p.id, model: m.id, label: m.label, pname: p.name });
+          const opt = document.createElement("option");
+          opt.value = value; opt.textContent = m.label; og.appendChild(opt);
+        }
+        sel.appendChild(og);
+      }
+      if (!state.models.length) {
+        sel.innerHTML = `<option value="">No free models available</option>`;
+        state.current = ""; updateModelHints(); renderIntro(); return;
+      }
+      const exists = state.models.some((m) => m.value === prev);
+      const preferOrder = ["ollama|qwen3.5:4b", "ollama|qwen3.5:9b", "pollinations|openai-fast"];
+      state.current = exists ? prev : (preferOrder.find((v) => state.models.some((m) => m.value === v)) || state.models[0].value);
+      sel.value = state.current;
+      localStorage.setItem("freeAiHub.model", state.current);
+      updateModelHints();
+      if (!$("messages").children.length) renderIntro();
+    }
+    function currentModel() { return state.models.find((m) => m.value === state.current) || null; }
+    function updateModelHints() {
+      const m = currentModel();
+      const pill = $("providerPill");
+      const hint = $("providerHint");
+      if (!m) { pill.textContent = "no models"; hint.textContent = ""; return; }
+      const p = state.providers.find((x) => x.id === m.provider);
+      pill.textContent = p ? `${p.name} · ${p.badge || ""}` : m.provider;
+      hint.textContent = m.provider === "pollinations" ? "1 reply / 45s · anonymous free endpoint" : m.provider === "ollama" ? "runs locally on this PC · no cooldown" : m.provider === "openrouter" ? "free ':free' models only" : "free IDs only · eligibility required";
+    }
+    function renderIntro() {
+      const host = $("messages");
+      host.innerHTML = `<div class="msg assistant intro-card"><span class="avatar">∞</span><div class="bubble">
+        <h2>Free models, one clean room.</h2>
+        <p>Choose a model above and ask anything. Ollama runs locally; Pollinations works with no key; OpenRouter and OrcaRouter free models unlock when their keys are in your private vault. <strong>No paid API is called by this hub.</strong></p>
+        <div class="suggest-row">
+          <button type="button" class="suggest" data-suggest="Explain what you can do and which model you are.">What can you do?</button>
+          <button type="button" class="suggest" data-suggest="Give me a sharp 30-day plan to land a remote full-stack developer role.">30-day career plan</button>
+          <button type="button" class="suggest" data-suggest="Write a 30-second video hook and three shot prompts for a product launch.">Video hook + shots</button>
+          <button type="button" class="suggest" data-suggest="Review my idea for an AI agency operating system and suggest the next three improvements.">Review my idea</button>
+        </div>
+      </div></div>`;
+      host.querySelectorAll("[data-suggest]").forEach((b) => b.addEventListener("click", () => { $("input").value = b.dataset.suggest; autoGrow(); $("input").focus(); }));
+    }
+    function addMessage(role, text, meta) {
+      const host = $("messages");
+      const wrap = document.createElement("div");
+      wrap.className = `msg ${role}`;
+      wrap.innerHTML = `<span class="avatar">${role === "assistant" ? "∞" : "S"}</span><div><div class="bubble">${role === "assistant" ? fmt(text) : esc(text)}</div><div class="meta"></div></div>`;
+      const metaEl = wrap.querySelector(".meta");
+      if (meta && role === "assistant") {
+        for (const item of [meta.provider, meta.model, meta.elapsed_ms ? `${(meta.elapsed_ms / 1000).toFixed(1)}s` : ""]) {
+          if (!item) continue;
+          const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = item; metaEl.appendChild(tag);
+        }
+        const copy = document.createElement("button"); copy.type = "button"; copy.className = "copy-btn"; copy.textContent = "Copy";
+        copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(text); copy.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy"; }, 1200); } catch { copy.textContent = "Copy failed"; } });
+        metaEl.appendChild(copy);
+      }
+      if (!metaEl.children.length) metaEl.remove();
+      host.appendChild(wrap);
+      host.scrollTop = host.scrollHeight;
+    }
+    function showTyping() {
+      removeTyping();
+      const m = currentModel();
+      const host = $("messages");
+      const el = document.createElement("div"); el.id = "typingIndicator"; el.className = "msg assistant typing";
+      el.innerHTML = `<span class="avatar">∞</span><div class="bubble">${esc(m ? m.label : "Model")} is thinking <span class="typing-dots"><span></span><span></span><span></span></span></div>`;
+      host.appendChild(el); host.scrollTop = host.scrollHeight;
+    }
+    function removeTyping() { const el = $("typingIndicator"); if (el) el.remove(); }
+    function showError(message) { const box = $("errorBox"); box.textContent = message; box.hidden = false; box.scrollIntoView({ block: "nearest" }); }
+    function clearError() { const box = $("errorBox"); box.hidden = true; box.textContent = ""; }
+    function setBusy(busy) {
+      state.busy = busy;
+      $("sendBtn").disabled = busy;
+      $("sendBtn").textContent = busy ? "Working…" : "Send ↗";
+      $("input").disabled = busy;
+      $("modelSel").disabled = busy;
+    }
+    function autoGrow() { const el = $("input"); el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 150) + "px"; }
+    async function send() {
+      if (state.busy) return;
+      const text = $("input").value.trim();
+      const m = currentModel();
+      if (!text) return;
+      if (!m) { showError("No free model is available. Check the providers panel."); return; }
+      clearError();
+      $("input").value = ""; autoGrow();
+      const intro = $("messages").querySelector(".intro-card"); if (intro) intro.remove();
+      state.messages.push({ role: "user", content: text });
+      addMessage("user", text);
+      setBusy(true); showTyping();
+      try {
+        const system = { role: "system", content: "You are Free AI Hub, a local assistant. The ONLY model providers configured here are Ollama on this PC, Pollinations, and, only when keys are present, OpenRouter free models and OrcaRouter free models. You have no other providers, no paid API access, no accounts and no external tools. Be honest and concise. Never claim access to paid Claude or GPT APIs, never mention unrelated providers, never invent capabilities or results. If the user asks for something you cannot do, say so and suggest a practical next step." };
+        const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: m.provider, model: m.model, messages: [system, ...state.messages.slice(-18)], max_tokens: 1200 }) });
+        let data = {}; try { data = await res.json(); } catch { data = {}; }
+        removeTyping();
+        if (!res.ok || !data.ok) throw new Error(data.error || `Request failed (${res.status})`);
+        state.messages.push({ role: "assistant", content: data.reply });
+        addMessage("assistant", data.reply, data);
+      } catch (err) {
+        removeTyping();
+        showError(String(err && err.message ? err.message : err).slice(0, 600));
+      } finally { setBusy(false); $("input").focus(); }
+    }
+    async function loadStatus(showSpinner) {
+      if (showSpinner) $("providers").innerHTML = `<div class="empty-hint">Checking providers…</div>`;
+      try {
+        const res = await fetch("/api/status", { cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Status failed");
+        state.providers = data.providers || [];
+        renderProviders();
+        buildModels();
+      } catch (err) {
+        $("providers").innerHTML = `<div class="empty-hint">Could not reach the hub: ${esc(String(err.message || err).slice(0, 140))}. Is the Python server running?</div>`;
+      }
+    }
+    $("modelSel").addEventListener("change", (e) => { state.current = e.target.value; localStorage.setItem("freeAiHub.model", state.current); updateModelHints(); });
+    $("sendBtn").addEventListener("click", send);
+    $("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+    $("input").addEventListener("input", autoGrow);
+    $("resetBtn").addEventListener("click", () => { state.messages = []; clearError(); renderIntro(); $("input").focus(); });
+    $("refreshBtn").addEventListener("click", () => loadStatus(true));
+    renderIntro();
+    autoGrow();
+    loadStatus(true);
+  </script>
+</body>
+</html>
