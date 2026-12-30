@@ -10,6 +10,8 @@ A tiny **local-first** chat and OpenAI-compatible gateway for legitimate free AI
 
 > Built and tested on Windows 11, 30 December 2026.
 
+📚 Deep dive with current limits, sources and myth-busting: **[FREE_AI_RESEARCH.md](FREE_AI_RESEARCH.md)**
+
 ![Free AI Hub screenshot](screenshot.png)
 
 ## Quick start
