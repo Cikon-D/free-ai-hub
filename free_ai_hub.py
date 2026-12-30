@@ -509,9 +509,15 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(port: int, open_browser: bool) -> None:
-    httpd = ThreadingHTTPServer((HOST, port), Handler)
-    httpd.daemon_threads = True
     url = f"http://{HOST}:{port}/"
+    try:
+        httpd = ThreadingHTTPServer((HOST, port), Handler)
+    except OSError:
+        print(f"Free AI Hub is already running (or the port {port} is busy). Opening {url}", flush=True)
+        if open_browser:
+            webbrowser.open(url)
+        return
+    httpd.daemon_threads = True
     print(f"Free AI Hub running at {url}", flush=True)
     print("Free models only. Keys stay in your private .secrets folder.", flush=True)
     if open_browser:
